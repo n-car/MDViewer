@@ -4,7 +4,7 @@
 
 #define MyAppName "MDViewer"
 #ifndef MyAppVersion
-#define MyAppVersion "2.1.0"
+#define MyAppVersion "2.1.1"
 #endif
 #define MyAppPublisher "Nicola Carpanese"
 #define MyAppURL "https://github.com/n-car/MDViewer"

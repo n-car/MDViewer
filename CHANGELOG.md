@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-07
+
+### Added
+- Back and Forward buttons in the toolbar.
+
+### Fixed
+- Links to a section in another document return to the previous document with a single Back action.
+
 ## [2.1.0] - 2026-12-07
 
 ### Added

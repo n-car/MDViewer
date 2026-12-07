@@ -209,6 +209,12 @@
   <data name="MainRecentFilesTooltip" xml:space="preserve">
     <value>Recent files</value>
   </data>
+  <data name="MainBackTooltip" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="MainForwardTooltip" xml:space="preserve">
+    <value>Forward</value>
+  </data>
   <data name="MainNoRecentFiles" xml:space="preserve">
     <value>No recent files</value>
   </data>

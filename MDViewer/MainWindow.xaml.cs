@@ -682,6 +682,7 @@ namespace it.carpanese.utilities.MDViewer
             webView.WebResourceRequested += OnBundledAssetRequested;
             webView.WebResourceRequested += OnLocalImageRequested;
             webView.NavigationStarting += OnPreviewNavigationStarting;
+            webView.HistoryChanged += (sender, e) => UpdateButtonStates();
             webView.WebMessageReceived += OnPreviewMessageReceived;
         }
 
@@ -872,7 +873,7 @@ namespace it.carpanese.utilities.MDViewer
             try
             {
                 string anchor = Uri.EscapeDataString(Uri.UnescapeDataString(fragment.TrimStart('#')));
-                await webView.ExecuteScriptAsync("location.hash = '" + anchor + "';");
+                await webView.ExecuteScriptAsync("location.replace('#" + anchor + "');");
             }
             catch (Exception ex)
             {
@@ -1010,6 +1011,9 @@ namespace it.carpanese.utilities.MDViewer
             BtnStampa.IsEnabled = canPrint;
             BtnExportPdf.IsEnabled = canPrint;
             BtnRicarica.IsEnabled = hasFile && !isLoading;
+            var webView = Viewer.CoreWebView2;
+            BtnBack.IsEnabled = !isLoading && webView?.CanGoBack == true;
+            BtnForward.IsEnabled = !isLoading && webView?.CanGoForward == true;
         }
 
         private void ShowLoading(bool show)
@@ -1056,6 +1060,20 @@ namespace it.carpanese.utilities.MDViewer
             {
                 _ = LoadFileAsync(ofd.FileName);
             }
+        }
+
+        private void Back_Click(object sender, RoutedEventArgs e)
+        {
+            var webView = Viewer.CoreWebView2;
+            if (webView?.CanGoBack == true)
+                webView.GoBack();
+        }
+
+        private void Forward_Click(object sender, RoutedEventArgs e)
+        {
+            var webView = Viewer.CoreWebView2;
+            if (webView?.CanGoForward == true)
+                webView.GoForward();
         }
 
         private async void Reload_Click(object sender, RoutedEventArgs e)
