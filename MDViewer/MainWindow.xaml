@@ -16,22 +16,33 @@
             <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
                            From="0" To="360" Duration="0:0:1"/>
         </Storyboard>
+        <Style x:Key="FilePathStyle" TargetType="TextBox" BasedOn="{StaticResource InputTextBoxStyle}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextForeground}"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="ToolTipService.IsEnabled" Value="False"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <!-- Toolbar -->
-        <Border Grid.Row="0"
-                Margin="16,16,16,12"
-                Background="{DynamicResource PanelBackground}"
-                BorderBrush="{DynamicResource PanelBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="8,6">
-        <Grid Height="44">
+        <Border x:Name="CommandBar" Grid.Row="0"
+                Background="{DynamicResource ToolbarBackground}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="8,0">
+        <Grid Height="42">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -39,52 +50,120 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <!-- Pulsante Apri con icona folder -->
-            <Button Grid.Column="0" x:Name="BtnApri" Click="OpenFile_Click" 
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    Margin="0,0,4,0" ToolTip="{x:Static properties:Resources.TooltipOpenFile}" Width="40" Height="32" Padding="0">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE8E5;"
-                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            <Button Grid.Column="0" x:Name="BtnApri" Click="OpenFile_Click"
+                    Style="{StaticResource FlatActionButtonStyle}"
+                    AutomationProperties.Name="{x:Static properties:Resources.TooltipOpenFile}"
+                    ToolTip="{x:Static properties:Resources.TooltipOpenFile}" Height="32">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE8E5;"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{local:Loc MainOpenLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
             </Button>
 
             <!-- Pulsante File Recenti con dropdown -->
             <Button Grid.Column="1" x:Name="BtnRecentFiles" Click="RecentFiles_Click"
                     Style="{StaticResource ToolbarIconButtonStyle}"
-                    Margin="0,0,8,0" Width="30" Height="32"
+                    Width="24" AutomationProperties.Name="{local:Loc MainRecentFilesTooltip}"
                     ToolTip="{local:Loc MainRecentFilesTooltip}">
                 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="10" Text="&#xE70D;" 
                           VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 <Button.ContextMenu>
-                    <ContextMenu x:Name="RecentFilesMenu" Placement="Bottom">
+                    <ContextMenu x:Name="RecentFilesMenu" Placement="Bottom" MinWidth="260">
+                        <ContextMenu.Resources>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Foreground" Value="{DynamicResource TextForeground}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Padding" Value="9,5"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="MenuItem">
+                                            <Border x:Name="ItemBorder"
+                                                    Background="{TemplateBinding Background}"
+                                                    Padding="{TemplateBinding Padding}"
+                                                    CornerRadius="4">
+                                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsHighlighted" Value="True">
+                                                    <Setter TargetName="ItemBorder" Property="Background"
+                                                            Value="{DynamicResource ControlHoverBackground}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="ItemBorder" Property="Opacity" Value="0.55"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Separator">
+                                            <Border Height="1" Margin="9,4"
+                                                    Background="{DynamicResource PanelBorderBrush}"/>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ContextMenu.Resources>
+                        <ContextMenu.Template>
+                            <ControlTemplate TargetType="ContextMenu">
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        Padding="{TemplateBinding Padding}"
+                                        CornerRadius="6">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </ControlTemplate>
+                        </ContextMenu.Template>
                         <MenuItem Header="{local:Loc MainNoRecentFiles}" IsEnabled="False"/>
                     </ContextMenu>
                 </Button.ContextMenu>
             </Button>
 
-            <TextBlock Grid.Column="2" Text="{x:Static properties:Resources.FileLabel}" VerticalAlignment="Center" 
-                      Margin="8,0" FontWeight="Medium" Foreground="{DynamicResource TextForeground}"/>
-            <TextBox Grid.Column="3" x:Name="FilePathBox" Margin="8,0" IsReadOnly="True"
-                    Style="{StaticResource InputTextBoxStyle}"/>
+            <Border Grid.Column="2" Width="1" Height="18" Margin="8,0,10,0"
+                    Background="{DynamicResource BorderColor}"/>
+            <TextBlock Grid.Column="3" Text="{x:Static properties:Resources.FileLabel}" VerticalAlignment="Center"
+                       Margin="0,0,5,0" Foreground="{DynamicResource TextForegroundSecondary}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=FilePathBox}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBox Grid.Column="4" x:Name="FilePathBox" Height="32" IsReadOnly="True"
+                     AutomationProperties.Name="{x:Static properties:Resources.FileLabel}"
+                     ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                     Style="{StaticResource FilePathStyle}"/>
 
             <!-- Pulsante selezione Provider -->
-            <Button Grid.Column="4" x:Name="BtnSelectProvider" Click="SelectProvider_Click"
-                    Style="{StaticResource SecondaryButtonStyle}"
-                    Margin="8,0" Width="250" Height="32"
+            <Button Grid.Column="5" x:Name="BtnSelectProvider" Click="SelectProvider_Click"
+                    Style="{StaticResource FlatActionButtonStyle}"
+                    Margin="8,0,0,0" Height="32"
+                    AutomationProperties.Name="{local:Loc MainSelectProviderTooltip}"
                     ToolTip="{local:Loc MainSelectProviderTooltip}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE946;"
-                              VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                    <TextBlock x:Name="TxtSelectedProvider" FontSize="12" Margin="6,0,0,0"
-                              VerticalAlignment="Center" HorizontalAlignment="Center"
-                              Text="{local:Loc MainProviderPlaceholder}"/>
+                    <TextBlock x:Name="TxtSelectedProvider" FontSize="12"
+                               VerticalAlignment="Center" Text="{local:Loc MainProviderPlaceholder}"/>
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="9" Text="&#xE70D;"
+                               Margin="7,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
 
             <!-- Loading Spinner -->
-            <Grid Grid.Column="5" x:Name="LoadingSpinner" Margin="8,0" Width="32" Height="32" Visibility="Collapsed">
+            <Grid Grid.Column="6" x:Name="LoadingSpinner" Margin="4,0" Width="24" Height="32" Visibility="Collapsed">
                 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE1CD;" 
                           VerticalAlignment="Center" HorizontalAlignment="Center"
                           Foreground="{DynamicResource SpinnerColor}">
@@ -99,58 +178,52 @@
                 </TextBlock>
             </Grid>
 
-            <!-- Pulsante Stampa con icona printer -->
-            <Button Grid.Column="6" x:Name="BtnStampa" Click="Print_Click" 
-                    Style="{StaticResource ToolbarIconButtonStyle}"
-                    Margin="8,0,4,0" ToolTip="{x:Static properties:Resources.TooltipPrint}" Width="40" Height="32"
-                    IsEnabled="False">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE749;" 
-                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
-            </Button>
-
-            <!-- Pulsante Export PDF -->
-            <Button Grid.Column="7" x:Name="BtnExportPdf" Click="ExportPdf_Click" 
-                    Style="{StaticResource ToolbarIconButtonStyle}"
-                    Margin="0,0,4,0" ToolTip="{local:Loc MainExportPdfTooltip}" Width="40" Height="32"
-                    IsEnabled="False">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xEA90;" 
-                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
-            </Button>
-
-            <!-- Pulsante Ricarica con icona refresh -->
-            <Button Grid.Column="8" x:Name="BtnRicarica" Click="Reload_Click" 
-                    Style="{StaticResource ToolbarIconButtonStyle}"
-                    Margin="0,0,0,0" ToolTip="{x:Static properties:Resources.TooltipReload}" Width="40" Height="32"
-                    IsEnabled="False">
-                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE72C;" 
-                          VerticalAlignment="Center" HorizontalAlignment="Center"/>
-            </Button>
+            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="1" Height="18" Margin="7,0,6,0" Background="{DynamicResource BorderColor}"/>
+                <Button x:Name="BtnStampa" Click="Print_Click" Style="{StaticResource ToolbarIconButtonStyle}"
+                        ToolTip="{x:Static properties:Resources.TooltipPrint}" IsEnabled="False"
+                        AutomationProperties.Name="{x:Static properties:Resources.TooltipPrint}">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE749;"/>
+                </Button>
+                <Button x:Name="BtnExportPdf" Click="ExportPdf_Click" Style="{StaticResource ToolbarIconButtonStyle}"
+                        ToolTip="{local:Loc MainExportPdfTooltip}" IsEnabled="False"
+                        AutomationProperties.Name="{local:Loc MainExportPdfTooltip}">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xEA90;"/>
+                </Button>
+                <Button x:Name="BtnRicarica" Click="Reload_Click" Style="{StaticResource ToolbarIconButtonStyle}"
+                        ToolTip="{x:Static properties:Resources.TooltipReload}" IsEnabled="False"
+                        AutomationProperties.Name="{x:Static properties:Resources.TooltipReload}">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE72C;"/>
+                </Button>
+            </StackPanel>
         </Grid>
         </Border>
 
-        <!-- Barra inferiore con info e aggiornamenti -->
-        <Grid Grid.Row="1" Margin="16,0,16,16">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0">
-                <!-- Immagine di sfondo con pack URI corretto -->
-                <Image Source="pack://application:,,,/MDViewer;component/Resources/md-viewer-icon-512x512.png" 
-                       Opacity="0.1" 
-                       Stretch="Uniform"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"
-                       MaxWidth="300"
-                       MaxHeight="300"/>
+        <Grid Grid.Row="1" Background="{DynamicResource WindowBackground}">
+            <StackPanel x:Name="EmptyState"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Margin="24" MaxWidth="360">
+                <Button Click="OpenFile_Click" Style="{StaticResource PrimaryButtonStyle}"
+                        AutomationProperties.Name="{local:Loc MainOpenMarkdown}"
+                        IsEnabled="{Binding IsEnabled, ElementName=BtnApri}"
+                        HorizontalAlignment="Center" Padding="14,8" MinHeight="40">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE8E5;"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{local:Loc MainOpenMarkdown}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{local:Loc MainDropMarkdownHere}"
+                           Foreground="{DynamicResource TextForegroundSecondary}"
+                           Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+            </StackPanel>
 
             <!-- Messaggio di stato/errore -->
             <Border x:Name="StatusPanel" 
                     Background="{DynamicResource StatusWarningBackground}" 
                     BorderBrush="{DynamicResource StatusWarningBorder}" 
                     BorderThickness="1" CornerRadius="4" Padding="16" 
-                    VerticalAlignment="Top" Margin="0,16,0,0" Visibility="Collapsed">
+                    VerticalAlignment="Top" Margin="12,12,12,0" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="StatusIcon" FontFamily="Segoe MDL2 Assets" FontSize="16" 
                               Text="&#xE783;" Foreground="{DynamicResource StatusWarningForeground}" 
@@ -161,17 +234,16 @@
             </Border>
 
             <!-- WebView2 per il contenuto Markdown -->
-            <wv2:WebView2 x:Name="Viewer" />
-            </Grid>
+            <wv2:WebView2 x:Name="Viewer" Visibility="Hidden"/>
+        </Grid>
 
-            <!-- Status bar inferiore -->
-            <Border Grid.Row="1"
-                    Background="{DynamicResource PanelBackground}"
-                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="6"
-                    Margin="0,8,0,0">
-            <Grid Height="34">
+        <!-- Status bar inferiore -->
+        <Border x:Name="StatusBar" Grid.Row="2"
+                Background="{DynamicResource ToolbarBackground}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="0,1,0,0"
+                Padding="12,0">
+            <Grid Height="28">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -180,36 +252,35 @@
 
                 <!-- Info versione -->
                 <TextBlock Grid.Column="0" x:Name="VersionLabel" 
-                          VerticalAlignment="Center" Margin="8,0"
+                          VerticalAlignment="Center"
                           FontSize="11" Foreground="{DynamicResource TextForegroundSecondary}"/>
 
                 <!-- Pulsante Controlla aggiornamenti -->
                 <Button Grid.Column="1" x:Name="BtnCheckUpdates" Click="CheckUpdates_Click"
                         Style="{StaticResource FlatActionButtonStyle}"
-                        Margin="4,0" Padding="8,4"
+                        Height="24" Padding="7,0"
                         ToolTip="{local:Loc MainCheckUpdatesTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE895;" 
-                                  VerticalAlignment="Center" Foreground="{DynamicResource TextForeground}"/>
+                                  VerticalAlignment="Center"/>
                         <TextBlock Text="{local:Loc MainUpdatesLabel}" FontSize="11" Margin="4,0,0,0"
-                                  VerticalAlignment="Center" Foreground="{DynamicResource TextForeground}"/>
+                                  VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
 
                 <!-- Pulsante Impostazioni -->
                 <Button Grid.Column="2" x:Name="BtnSettings" Click="Settings_Click"
                         Style="{StaticResource FlatActionButtonStyle}"
-                        Margin="4,0,8,0" Padding="8,4"
+                        Height="24" Margin="3,0,0,0" Padding="7,0"
                         ToolTip="{local:Loc MainSettingsTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE713;" 
-                                  VerticalAlignment="Center" Foreground="{DynamicResource TextForeground}"/>
+                                  VerticalAlignment="Center"/>
                         <TextBlock Text="{local:Loc MainSettingsLabel}" FontSize="11" Margin="4,0,0,0"
-                                  VerticalAlignment="Center" Foreground="{DynamicResource TextForeground}"/>
+                                  VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </Grid>
-            </Border>
-        </Grid>
+        </Border>
     </Grid>
 </Window>

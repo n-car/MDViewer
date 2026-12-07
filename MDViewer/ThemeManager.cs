@@ -78,6 +78,7 @@ namespace it.carpanese.utilities.MDViewer
             {
                 CurrentTheme = effectiveTheme;
                 ApplyTheme(effectiveTheme);
+                UpdateWindowChrome();
                 ThemeChanged?.Invoke(this, effectiveTheme);
             }
         }
@@ -149,7 +150,7 @@ namespace it.carpanese.utilities.MDViewer
 
             try
             {
-                var themeUri = new Uri(themePath, UriKind.Relative);
+                var themeUri = new Uri("pack://application:,,,/MDViewer;component/" + themePath);
                 var themeDict = new ResourceDictionary { Source = themeUri };
                 app.Resources.MergedDictionaries.Add(themeDict);
                 System.Diagnostics.Debug.WriteLine($"Tema applicato: {theme}");
@@ -160,6 +161,16 @@ namespace it.carpanese.utilities.MDViewer
                 // Applica colori di fallback direttamente
                 ApplyFallbackColors(theme);
             }
+        }
+
+        private void UpdateWindowChrome()
+        {
+            var application = Application.Current;
+            if (application == null)
+                return;
+
+            foreach (Window window in application.Windows)
+                WindowChromeTheme.Apply(window, IsDarkTheme);
         }
 
         /// <summary>
@@ -195,7 +206,11 @@ namespace it.carpanese.utilities.MDViewer
         /// </summary>
         private void OnSystemThemeChanged(object sender, UserPreferenceChangedEventArgs e)
         {
-            if (e.Category == UserPreferenceCategory.General && UserPreference == AppTheme.System)
+            if (e.Category == UserPreferenceCategory.Accessibility)
+            {
+                Application.Current?.Dispatcher.Invoke(UpdateWindowChrome);
+            }
+            else if (e.Category == UserPreferenceCategory.General && UserPreference == AppTheme.System)
             {
                 // Esegui sul thread UI
                 Application.Current?.Dispatcher.Invoke(() =>

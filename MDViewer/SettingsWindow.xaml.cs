@@ -15,6 +15,7 @@ namespace it.carpanese.utilities.MDViewer
         public SettingsWindow()
         {
             InitializeComponent();
+            WindowChromeTheme.Attach(this);
             LoadSettings();
         }
 
@@ -219,12 +220,6 @@ namespace it.carpanese.utilities.MDViewer
         {
             SaveSettings();
             DialogResult = true;
-            Close();
-        }
-
-        private void BtnCancel_Click(object sender, RoutedEventArgs e)
-        {
-            DialogResult = false;
             Close();
         }
 

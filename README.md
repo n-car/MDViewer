@@ -12,6 +12,8 @@ Markdown files often live next to the code they describe. MDViewer exists for th
 
 - Local Markdown rendering with Markdig by default
 - Optional GitHub-Flavored Markdown rendering through the GitHub API
+- Mermaid diagrams in previews, prints, and PDF exports
+- Relative file links and local images resolved from the Markdown file's folder
 - Print and PDF export
 - Recent files
 - Auto reload when the current file changes
@@ -23,7 +25,18 @@ Markdown files often live next to the code they describe. MDViewer exists for th
 
 MDViewer uses **Markdig** as the default renderer. Rendering happens locally, works offline, and keeps Markdown content on your machine.
 
+Code highlighting also works offline. MDViewer bundles [highlight.js 11.12.0](https://github.com/highlightjs/highlight.js/releases/tag/11.12.0) with light and dark styles.
+
 For documents that need closer GitHub-Flavored Markdown compatibility, MDViewer can also render through the **GitHub Markdown API**. This mode is optional and requires an internet connection.
+
+Use a fenced `mermaid` block to draw a diagram. MDViewer bundles [Mermaid 12.4.1](https://www.npmjs.com/package/mermaid/v/12.4.1), so diagrams work offline in Markdig mode.
+
+````markdown
+```mermaid
+flowchart LR
+    A[Markdown] --> B[Diagram]
+```
+````
 
 ## Requirements
 

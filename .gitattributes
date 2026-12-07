@@ -24,6 +24,11 @@
 # Binary assets must not be line-ending normalized.
 *.ico binary
 *.png binary
+MDViewer/Mermaid/mermaid.min.js -text -diff
+MDViewer/Mermaid/LICENSE -text
+MDViewer/Mermaid/THIRD_PARTY_NOTICES -text
+MDViewer/HighlightJs/* -text
+MDViewer/HighlightJs/highlight.min.js -diff
 
 ###############################################################################
 # Set default behavior for command prompt diff.

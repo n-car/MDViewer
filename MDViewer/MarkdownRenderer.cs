@@ -124,7 +124,8 @@ namespace it.carpanese.utilities.MDViewer
             // Configura HttpClient per GitHub API
             if (!_httpClient.DefaultRequestHeaders.Contains("User-Agent"))
             {
-                _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("MDViewer/2.0");
+                var version = typeof(MarkdownRenderer).Assembly.GetName().Version;
+                _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"MDViewer/{version.ToString(3)}");
             }
         }
 

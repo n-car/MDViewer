@@ -4,7 +4,7 @@
 
 #define MyAppName "MDViewer"
 #ifndef MyAppVersion
-#define MyAppVersion "2.0.3"
+#define MyAppVersion "2.1.0"
 #endif
 #define MyAppPublisher "Nicola Carpanese"
 #define MyAppURL "https://github.com/n-car/MDViewer"
@@ -87,6 +87,10 @@ Source: "..\MDViewer\bin\Release\{#MyAppExeName}"; DestDir: "{app}"; Flags: igno
 Source: "..\MDViewer\bin\Release\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 ; Localized application resources
 Source: "..\MDViewer\bin\Release\it-IT\*"; DestDir: "{app}\it-IT"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+; Mermaid renderer and license notices
+Source: "..\MDViewer\bin\Release\Mermaid\*"; DestDir: "{app}\Mermaid"; Flags: ignoreversion
+; Syntax highlighter, themes, and license
+Source: "..\MDViewer\bin\Release\HighlightJs\*"; DestDir: "{app}\HighlightJs"; Flags: ignoreversion
 ; Configuration files
 Source: "..\MDViewer\bin\Release\*.config"; DestDir: "{app}"; Flags: ignoreversion
 ; Runtime folder for WebView2

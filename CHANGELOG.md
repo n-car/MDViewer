@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-07
+
+### Added
+- Mermaid diagram rendering in the preview, print output, and PDF exports.
+- Support for local images and file links resolved from the Markdown document's folder.
+
+### Changed
+- Bundled Mermaid 12.4.1 and highlight.js 11.12.0 with light and dark styles for offline use.
+- Updated Markdig to 1.6.0, HtmlAgilityPack to 1.13.1, and the WebView2 SDK to 1.0.4370.26.
+- Simplified the toolbar, status bar, settings, and provider selection, with native title bars that follow the app theme.
+- Recent files show their folders, and the startup screen offers an open button and a drag-and-drop hint.
+
+### Fixed
+- Restored local links and images when navigating Back or Forward.
+- Preserved actual local link addresses when copying links or exporting to PDF.
+- Used light Mermaid diagrams for printing and PDF exports from a dark preview.
+
 ## [2.0.3] - 2026-06-13
 
 ### Fixed

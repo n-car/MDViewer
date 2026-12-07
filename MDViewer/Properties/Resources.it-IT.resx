@@ -212,6 +212,15 @@
   <data name="MainNoRecentFiles" xml:space="preserve">
     <value>Nessun file recente</value>
   </data>
+  <data name="MainOpenMarkdown" xml:space="preserve">
+    <value>Apri un file Markdown</value>
+  </data>
+  <data name="MainOpenLabel" xml:space="preserve">
+    <value>Apri</value>
+  </data>
+  <data name="MainDropMarkdownHere" xml:space="preserve">
+    <value>Oppure trascina qui un file Markdown</value>
+  </data>
   <data name="MainSelectProviderTooltip" xml:space="preserve">
     <value>Scegli il motore di rendering Markdown</value>
   </data>
@@ -236,11 +245,8 @@
   <data name="MainSettingsLabel" xml:space="preserve">
     <value>Impostazioni</value>
   </data>
-  <data name="MainRecentFileEntryFormat" xml:space="preserve">
-    <value>{0}. {1}</value>
-  </data>
   <data name="MainRecentFileEntryMissingFormat" xml:space="preserve">
-    <value>{0}. {1} (non trovato)</value>
+    <value>{0} (non trovato)</value>
   </data>
   <data name="MainClearRecentFilesMenuItem" xml:space="preserve">
     <value>Pulisci lista file recenti</value>
@@ -366,11 +372,17 @@ Vuoi aprire il file?</value>
   <data name="MainUnknownError" xml:space="preserve">
     <value>Errore sconosciuto</value>
   </data>
+  <data name="MermaidDiagramLabel" xml:space="preserve">
+    <value>Diagramma Mermaid</value>
+  </data>
+  <data name="MermaidRenderError" xml:space="preserve">
+    <value>Impossibile visualizzare il diagramma Mermaid.</value>
+  </data>
   <data name="SettingsWindowTitle" xml:space="preserve">
     <value>Impostazioni - MDViewer</value>
   </data>
   <data name="SettingsSectionUpdates" xml:space="preserve">
-    <value>🔄 Aggiornamenti</value>
+    <value>Aggiornamenti</value>
   </data>
   <data name="SettingsAutoUpdateLabel" xml:space="preserve">
     <value>Controllo automatico</value>
@@ -388,7 +400,7 @@ Vuoi aprire il file?</value>
     <value>Quando MDViewer deve controllare se ci sono nuovi aggiornamenti.</value>
   </data>
   <data name="SettingsSectionRendering" xml:space="preserve">
-    <value>📝 Rendering</value>
+    <value>Rendering</value>
   </data>
   <data name="SettingsDefaultProviderLabel" xml:space="preserve">
     <value>Provider predefinito</value>
@@ -397,16 +409,16 @@ Vuoi aprire il file?</value>
     <value>Il motore di rendering da usare all'apertura di un file.</value>
   </data>
   <data name="SettingsEnableSyntaxHighlighting" xml:space="preserve">
-    <value>Abilita syntax highlighting</value>
+    <value>Colorazione del codice</value>
   </data>
   <data name="SettingsSyntaxHighlightingDescription" xml:space="preserve">
-    <value>Colora il codice nei blocchi ``` usando highlight.js.</value>
+    <value>Colora i blocchi di codice, anche offline.</value>
   </data>
   <data name="SettingsSectionTheme" xml:space="preserve">
-    <value>🎨 Tema</value>
+    <value>Interfaccia</value>
   </data>
   <data name="SettingsThemeLabel" xml:space="preserve">
-    <value>Aspetto</value>
+    <value>Tema</value>
   </data>
   <data name="SettingsThemeSystem" xml:space="preserve">
     <value>Segui il sistema</value>
@@ -436,7 +448,7 @@ Vuoi aprire il file?</value>
     <value>Lingua dell'interfaccia. Le modifiche vengono applicate al prossimo avvio di MDViewer.</value>
   </data>
   <data name="SettingsSectionRecentFiles" xml:space="preserve">
-    <value>📂 File Recenti</value>
+    <value>File recenti</value>
   </data>
   <data name="SettingsMaxRecentFilesLabel" xml:space="preserve">
     <value>Numero massimo</value>
@@ -460,7 +472,7 @@ Vuoi aprire il file?</value>
     <value>Pulisci lista file recenti</value>
   </data>
   <data name="SettingsSectionCache" xml:space="preserve">
-    <value>💾 Cache (solo GitHub API)</value>
+    <value>Cache (solo GitHub API)</value>
   </data>
   <data name="SettingsMaxCacheSizeLabel" xml:space="preserve">
     <value>Dimensione massima</value>
@@ -481,7 +493,7 @@ Vuoi aprire il file?</value>
     <value>Pulisci cache</value>
   </data>
   <data name="SettingsSectionBehavior" xml:space="preserve">
-    <value>⚙️ Comportamento</value>
+    <value>Comportamento</value>
   </data>
   <data name="SettingsAutoReload" xml:space="preserve">
     <value>Auto-reload quando il file viene modificato</value>
@@ -496,13 +508,13 @@ Vuoi aprire il file?</value>
     <value>All'avvio, ripristina la posizione della finestra.</value>
   </data>
   <data name="SettingsSectionInfo" xml:space="preserve">
-    <value>ℹ️ Informazioni</value>
+    <value>Informazioni</value>
   </data>
   <data name="SettingsOpenGitHubButton" xml:space="preserve">
-    <value>🔗 Apri pagina GitHub</value>
+    <value>Apri pagina GitHub</value>
   </data>
   <data name="SettingsResetDefaultsButton" xml:space="preserve">
-    <value>⚠️ Ripristina impostazioni predefinite</value>
+    <value>Ripristina impostazioni predefinite</value>
   </data>
   <data name="SettingsCancelButton" xml:space="preserve">
     <value>Annulla</value>
@@ -547,12 +559,6 @@ Vuoi aprire il file?</value>
   <data name="ProviderDialogTitle" xml:space="preserve">
     <value>Scegli provider di rendering</value>
   </data>
-  <data name="ProviderDialogIntro" xml:space="preserve">
-    <value>Confronta i provider e scegli quello più adatto al documento corrente.</value>
-  </data>
-  <data name="ProviderDialogDetailsHeader" xml:space="preserve">
-    <value>Dettagli provider</value>
-  </data>
   <data name="ProviderDialogCancel" xml:space="preserve">
     <value>Annulla</value>
   </data>
@@ -572,20 +578,20 @@ Vuoi aprire il file?</value>
     <value>GitHub API (Online)</value>
   </data>
   <data name="ProviderMarkdigDescription" xml:space="preserve">
-    <value>✅ Rendering locale e istantaneo
-✅ Funziona offline
-✅ Nessun limite di utilizzo
-✅ Privacy: i dati restano sul tuo PC
-✅ Supporto GitHub Flavored Markdown
-❌ @mentions e #issues non sono link attivi</value>
+    <value>• Rendering locale e istantaneo
+• Funziona offline
+• Nessun limite di utilizzo
+• Privacy: i dati restano sul tuo PC
+• Supporto GitHub Flavored Markdown
+• @mentions e #issues non sono link attivi</value>
   </data>
   <data name="ProviderGitHubDescription" xml:space="preserve">
-    <value>✅ Rendering identico a GitHub.com
-✅ @mentions e #issues diventano link
-✅ Syntax highlighting avanzato
-⚠️ Richiede connessione internet
-⚠️ Limite: 60 richieste/ora
-⚠️ Privacy: contenuto inviato a GitHub</value>
+    <value>• Rendering GitHub Flavored Markdown
+• @mentions e #issues diventano link
+• Colorazione del codice di GitHub
+• Richiede connessione Internet
+• Limite: 60 richieste/ora
+• Privacy: contenuto inviato a GitHub</value>
   </data>
   <data name="ProviderMarkdigShortDescription" xml:space="preserve">
     <value>Veloce, offline, privato</value>

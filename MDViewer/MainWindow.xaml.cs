@@ -1,5 +1,7 @@
 ﻿using Microsoft.Win32;
+using Microsoft.Web.WebView2.Core;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -11,6 +13,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
@@ -30,6 +33,19 @@ namespace it.carpanese.utilities.MDViewer
         private bool _enableSyntaxHighlighting = true;
         private bool _enableAutoReload = true;
         private const double PdfPageMarginInches = 0.4;
+        private const string MermaidScriptUrl = "https://mdviewer.invalid/mermaid.min.js";
+        private const string HighlightAssetUrl = "https://mdviewer.invalid/highlight/";
+        private static readonly Lazy<string> _previewScript = new Lazy<string>(() =>
+        {
+            using (var stream = typeof(MainWindow).Assembly.GetManifestResourceStream(
+                "it.carpanese.utilities.MDViewer.MarkdownPreview.js"))
+            using (var reader = new StreamReader(stream))
+                return reader.ReadToEnd();
+        });
+        private string _pendingPreviewNonce;
+        private string _pendingPreviewFragment;
+        private readonly Dictionary<string, LocalPreviewResources> _previewPages =
+            new Dictionary<string, LocalPreviewResources>();
         private bool _recentFilesMenuRefreshPending;
 
         public MainWindow(string[] args)
@@ -45,6 +61,7 @@ namespace it.carpanese.utilities.MDViewer
             _renderer.CurrentProvider = settings.DefaultProvider;
 
             InitializeComponent();
+            WindowChromeTheme.Attach(this);
             RestoreWindowBounds();
             UpdateProviderButtonLabel();
             RecentFilesMenu.Closed += RecentFilesMenu_Closed;
@@ -101,20 +118,20 @@ namespace it.carpanese.utilities.MDViewer
             }
             else
             {
-                int index = 1;
+                var matchingFiles = recentFiles.ToLookup(file => file.FileName, StringComparer.OrdinalIgnoreCase);
                 foreach (var fileInfo in recentFiles)
                 {
                     var menuItem = new MenuItem
                     {
-                        Header = CreateRecentFileHeader(index, fileInfo),
+                        Header = CreateRecentFileHeader(fileInfo, matchingFiles[fileInfo.FileName]),
                         ToolTip = fileInfo.FullPath,
                         Tag = fileInfo.FullPath,
                         IsEnabled = fileInfo.Exists
                     };
 
+                    AutomationProperties.SetName(menuItem, fileInfo.FullPath);
                     menuItem.Click += RecentFileMenuItem_Click;
                     RecentFilesMenu.Items.Add(menuItem);
-                    index++;
                 }
 
                 // Separatore
@@ -123,31 +140,61 @@ namespace it.carpanese.utilities.MDViewer
                 // Opzione per pulire la lista
                 var clearItem = new MenuItem
                 {
-                    Header = Localizer.Get("MainClearRecentFilesMenuItem"),
-                    Icon = new System.Windows.Controls.TextBlock 
-                    { 
-                        Text = "\uE74D", 
-                        FontFamily = new System.Windows.Media.FontFamily("Segoe MDL2 Assets"),
-                        FontSize = 12
-                    }
+                    Header = Localizer.Get("MainClearRecentFilesMenuItem")
                 };
                 clearItem.Click += ClearRecentFiles_Click;
                 RecentFilesMenu.Items.Add(clearItem);
             }
         }
 
-        private TextBlock CreateRecentFileHeader(int index, RecentFileInfo fileInfo)
+        private static StackPanel CreateRecentFileHeader(RecentFileInfo fileInfo, IEnumerable<RecentFileInfo> matchingFiles)
         {
-            return new TextBlock
+            var header = new StackPanel { MaxWidth = 380 };
+            header.Children.Add(new TextBlock
             {
-                Text = Localizer.Format(
-                    fileInfo.Exists ? "MainRecentFileEntryFormat" : "MainRecentFileEntryMissingFormat",
-                    index,
-                    fileInfo.FileName),
-                MaxWidth = 420,
+                Text = fileInfo.Exists ? fileInfo.FileName : Localizer.Format("MainRecentFileEntryMissingFormat", fileInfo.FileName),
+                FontWeight = FontWeights.SemiBold,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.NoWrap
+            });
+            var folder = new TextBlock
+            {
+                Text = GetRecentFileFolder(fileInfo, matchingFiles),
+                FontSize = 11,
+                Margin = new Thickness(0, 2, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 TextWrapping = TextWrapping.NoWrap
             };
+            folder.SetResourceReference(TextBlock.ForegroundProperty, "TextForegroundSecondary");
+            header.Children.Add(folder);
+            return header;
+        }
+
+        private static string GetRecentFileFolder(RecentFileInfo fileInfo, IEnumerable<RecentFileInfo> matchingFiles)
+        {
+            string directory = fileInfo.Directory;
+            string folder = Path.GetFileName(directory);
+            if (string.IsNullOrEmpty(folder))
+                return directory;
+
+            var otherDirectories = matchingFiles
+                .Where(other => other != fileInfo && !string.IsNullOrEmpty(other.Directory))
+                .Select(other => other.Directory)
+                .ToArray();
+
+            // Include as many parent folders as needed to distinguish files with the same name.
+            string parent = Path.GetDirectoryName(directory);
+            while (otherDirectories.Any(other => other.EndsWith(Path.DirectorySeparatorChar + folder, StringComparison.OrdinalIgnoreCase)))
+            {
+                string parentFolder = Path.GetFileName(parent);
+                if (string.IsNullOrEmpty(parentFolder))
+                    return directory;
+
+                folder = Path.Combine(parentFolder, folder);
+                parent = Path.GetDirectoryName(parent);
+            }
+
+            return folder;
         }
 
         /// <summary>
@@ -614,8 +661,223 @@ namespace it.carpanese.utilities.MDViewer
             }
 
             // Crea l'ambiente esplicitamente con quella cartella
-            var env = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
             await Viewer.EnsureCoreWebView2Async(env);
+
+            var webView = Viewer.CoreWebView2;
+            webView.AddWebResourceRequestedFilter(
+                MermaidScriptUrl, CoreWebView2WebResourceContext.Script, CoreWebView2WebResourceRequestSourceKinds.Document);
+            webView.AddWebResourceRequestedFilter(
+                HighlightAssetUrl + "highlight.min.js", CoreWebView2WebResourceContext.Script,
+                CoreWebView2WebResourceRequestSourceKinds.Document);
+            webView.AddWebResourceRequestedFilter(
+                HighlightAssetUrl + "github.min.css", CoreWebView2WebResourceContext.Stylesheet,
+                CoreWebView2WebResourceRequestSourceKinds.Document);
+            webView.AddWebResourceRequestedFilter(
+                HighlightAssetUrl + "github-dark.min.css", CoreWebView2WebResourceContext.Stylesheet,
+                CoreWebView2WebResourceRequestSourceKinds.Document);
+            webView.AddWebResourceRequestedFilter(
+                LocalPreviewResources.ImageUrlPrefix + "*", CoreWebView2WebResourceContext.Image,
+                CoreWebView2WebResourceRequestSourceKinds.Document);
+            webView.WebResourceRequested += OnBundledAssetRequested;
+            webView.WebResourceRequested += OnLocalImageRequested;
+            webView.NavigationStarting += OnPreviewNavigationStarting;
+            webView.WebMessageReceived += OnPreviewMessageReceived;
+        }
+
+        private void OnPreviewNavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
+        {
+            if (e.NavigationKind == CoreWebView2NavigationKind.BackOrForward)
+            {
+                _pendingPreviewNonce = null;
+                _pendingPreviewFragment = null;
+            }
+        }
+
+        private bool TryGetPreviewForResource(string resourceId, out LocalPreviewResources preview)
+        {
+            int separator = resourceId.IndexOf('/');
+            preview = null;
+            return separator > 0 && _previewPages.TryGetValue(resourceId.Substring(0, separator), out preview);
+        }
+
+        private static void OnBundledAssetRequested(object sender, CoreWebView2WebResourceRequestedEventArgs e)
+        {
+            string relativePath;
+            string contentType;
+            switch (e.Request.Uri)
+            {
+                case MermaidScriptUrl:
+                    relativePath = @"Mermaid\mermaid.min.js";
+                    contentType = "text/javascript";
+                    break;
+                case HighlightAssetUrl + "highlight.min.js":
+                    relativePath = @"HighlightJs\highlight.min.js";
+                    contentType = "text/javascript";
+                    break;
+                case HighlightAssetUrl + "github.min.css":
+                    relativePath = @"HighlightJs\github.min.css";
+                    contentType = "text/css";
+                    break;
+                case HighlightAssetUrl + "github-dark.min.css":
+                    relativePath = @"HighlightJs\github-dark.min.css";
+                    contentType = "text/css";
+                    break;
+                default:
+                    return;
+            }
+
+            var environment = ((CoreWebView2)sender).Environment;
+            string assetPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, relativePath);
+            try
+            {
+                e.Response = environment.CreateWebResourceResponse(
+                    File.OpenRead(assetPath), 200, "OK", "Content-Type: " + contentType + "; charset=utf-8");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Debug.WriteLine($"{relativePath}: {ex.Message}");
+                e.Response = environment.CreateWebResourceResponse(null, 404, "Not Found", string.Empty);
+            }
+        }
+
+        private void OnLocalImageRequested(object sender, CoreWebView2WebResourceRequestedEventArgs e)
+        {
+            string url = e.Request.Uri;
+            if (!url.StartsWith(LocalPreviewResources.ImageUrlPrefix, StringComparison.Ordinal))
+                return;
+
+            var environment = ((CoreWebView2)sender).Environment;
+            string resourceId = url.Substring(LocalPreviewResources.ImageUrlPrefix.Length);
+            if (TryGetPreviewForResource(resourceId, out var preview) && preview.TryGetImage(url, out var uri) &&
+                LocalPreviewResources.TryGetImageType(uri.LocalPath, out var contentType))
+            {
+                try
+                {
+                    e.Response = environment.CreateWebResourceResponse(
+                        File.OpenRead(uri.LocalPath), 200, "OK",
+                        "Content-Type: " + contentType + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+                {
+                    Debug.WriteLine($"Markdown image: {ex.Message}");
+                }
+            }
+
+            e.Response = environment.CreateWebResourceResponse(null, 404, "Not Found", string.Empty);
+        }
+
+        private static bool IsPreviewPage(string url)
+        {
+            return url == "about:blank" || url.StartsWith("about:blank#", StringComparison.Ordinal);
+        }
+
+        private async Task OpenLocalLinkAsync(Uri target)
+        {
+            string path = target.LocalPath;
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+                    return;
+                }
+
+                if (!File.Exists(path))
+                {
+                    ShowStatus(string.Format(Properties.Resources.FileNotFound, path), true);
+                    return;
+                }
+
+                switch (Path.GetExtension(path).ToLowerInvariant())
+                {
+                    case ".md":
+                    case ".markdown":
+                        await LoadFileAsync(path, target.Fragment);
+                        return;
+                    case ".txt":
+                    case ".js":
+                    case ".mjs":
+                    case ".cjs":
+                    case ".ts":
+                    case ".json":
+                    case ".csv":
+                    case ".xml":
+                    case ".yaml":
+                    case ".yml":
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = Path.Combine(Environment.SystemDirectory, "notepad.exe"),
+                            Arguments = "\"" + path + "\"",
+                            UseShellExecute = false
+                        });
+                        return;
+                    case ".pdf":
+                    case ".png":
+                    case ".jpg":
+                    case ".jpeg":
+                    case ".gif":
+                    case ".bmp":
+                    case ".webp":
+                        Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+                        return;
+                    default:
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                            Arguments = "/select,\"" + path + "\"",
+                            UseShellExecute = false
+                        });
+                        return;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowStatus(string.Format(Properties.Resources.LoadingFileError, ex.Message), true);
+            }
+        }
+
+        private async void OnPreviewMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            var webView = (CoreWebView2)sender;
+            if (!IsPreviewPage(e.Source) || !IsPreviewPage(webView.Source) ||
+                !e.WebMessageAsJson.StartsWith("\"", StringComparison.Ordinal))
+                return;
+
+            string message = e.TryGetWebMessageAsString();
+            if (TryGetPreviewForResource(message, out var linkPreview) && linkPreview.TryGetLink(message, out var target))
+            {
+                await OpenLocalLinkAsync(target);
+                return;
+            }
+
+            if (!_previewPages.TryGetValue(message, out var preview) ||
+                (_pendingPreviewNonce != null && message != _pendingPreviewNonce))
+                return;
+
+            string fragment = _pendingPreviewFragment;
+            _pendingPreviewNonce = null;
+            _pendingPreviewFragment = null;
+            if (!string.Equals(currentPath, preview.DocumentPath, StringComparison.OrdinalIgnoreCase))
+            {
+                SetCurrentFile(preview.DocumentPath);
+                HideStatus();
+            }
+            UpdateButtonStates();
+
+            if (string.IsNullOrEmpty(fragment))
+                return;
+
+            try
+            {
+                string anchor = Uri.EscapeDataString(Uri.UnescapeDataString(fragment.TrimStart('#')));
+                await webView.ExecuteScriptAsync("location.hash = '" + anchor + "';");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Markdown link: {ex.Message}");
+            }
         }
 
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -743,17 +1005,18 @@ namespace it.carpanese.utilities.MDViewer
         private void UpdateButtonStates()
         {
             bool hasFile = !string.IsNullOrEmpty(currentPath);
-            BtnStampa.IsEnabled = hasFile;
-            BtnExportPdf.IsEnabled = hasFile;
-            BtnRicarica.IsEnabled = hasFile;
+            bool isLoading = LoadingSpinner.Visibility == Visibility.Visible;
+            bool canPrint = hasFile && !isLoading && _pendingPreviewNonce == null;
+            BtnStampa.IsEnabled = canPrint;
+            BtnExportPdf.IsEnabled = canPrint;
+            BtnRicarica.IsEnabled = hasFile && !isLoading;
         }
 
         private void ShowLoading(bool show)
         {
             LoadingSpinner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             BtnApri.IsEnabled = !show;
-            BtnRicarica.IsEnabled = !show && !string.IsNullOrEmpty(currentPath);
-            BtnExportPdf.IsEnabled = !show && !string.IsNullOrEmpty(currentPath);
+            UpdateButtonStates();
         }
 
         private void ShowStatus(string message, bool isError = false)
@@ -807,6 +1070,7 @@ namespace it.carpanese.utilities.MDViewer
             {
                 if (Viewer.CoreWebView2 != null && !string.IsNullOrEmpty(currentPath))
                 {
+                    await PreparePrintAsync();
                     await Viewer.CoreWebView2.ExecuteScriptAsync("window.print();");
                 }
                 else
@@ -856,6 +1120,7 @@ namespace it.carpanese.utilities.MDViewer
 
                     try
                     {
+                        await PreparePrintAsync();
                         var pdfCreated = await Viewer.CoreWebView2.PrintToPdfAsync(
                             saveDialog.FileName,
                             CreatePdfPrintSettings());
@@ -901,6 +1166,17 @@ namespace it.carpanese.utilities.MDViewer
             }
         }
 
+        private Task PreparePrintAsync()
+        {
+            var webView = Viewer.CoreWebView2;
+            if (!IsPreviewPage(webView.Source))
+                return Task.CompletedTask;
+
+            return webView.CallDevToolsProtocolMethodAsync(
+                "Runtime.evaluate",
+                "{\"expression\":\"window.mdviewerPreparePrint?.()\",\"awaitPromise\":true}");
+        }
+
         private Microsoft.Web.WebView2.Core.CoreWebView2PrintSettings CreatePdfPrintSettings()
         {
             var printSettings = Viewer.CoreWebView2.Environment.CreatePrintSettings();
@@ -914,7 +1190,7 @@ namespace it.carpanese.utilities.MDViewer
             return printSettings;
         }
 
-        private async Task LoadFileAsync(string path)
+        private async Task LoadFileAsync(string path, string fragment = null)
         {
             if (!File.Exists(path)) return;
 
@@ -927,11 +1203,7 @@ namespace it.carpanese.utilities.MDViewer
                 ShowLoading(true);
                 HideStatus();
 
-                currentPath = path;
-                FilePathBox.Text = path;
-
-                // Setup file watcher per auto-reload quando il file cambia
-                SetupFileWatcher(path);
+                SetCurrentFile(path);
 
                 string md = File.ReadAllText(path);
 
@@ -988,61 +1260,53 @@ namespace it.carpanese.utilities.MDViewer
                 // Ottieni il CSS per il tema corrente
                 string themeCss = ThemeManager.Instance.GetHtmlThemeCss();
 
-                // Seleziona il tema highlight.js in base al tema corrente
-                string highlightTheme = ThemeManager.Instance.IsDarkTheme 
-                    ? "github-dark" 
-                    : "github";
-
+                bool isDarkTheme = ThemeManager.Instance.IsDarkTheme;
+                string scriptNonce = Guid.NewGuid().ToString("N");
+                var previewResources = new LocalPreviewResources(path, scriptNonce);
+                htmlBody = previewResources.Rewrite(htmlBody);
+                string highlightStyles = _enableSyntaxHighlighting ? " " + HighlightAssetUrl : string.Empty;
+                string csp = "default-src 'none'; " +
+                             "img-src data: http: https: file:; " +
+                             "style-src 'unsafe-inline'" + highlightStyles + "; " +
+                             "script-src 'nonce-" + scriptNonce + "'; " +
+                             "font-src data:; " +
+                             "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
                 string highlightHeader = string.Empty;
                 string highlightScript = string.Empty;
 
                 if (_enableSyntaxHighlighting)
                 {
-                    var scriptNonce = Guid.NewGuid().ToString("N");
-                    var csp = "default-src 'none'; " +
-                              "img-src data: http: https: file:; " +
-                              "style-src 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-                              "script-src 'nonce-" + scriptNonce + "' https://cdnjs.cloudflare.com; " +
-                              "font-src data: https://cdnjs.cloudflare.com; " +
-                              "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
-
+                    string highlightTheme = isDarkTheme ? "github-dark" : "github";
                     highlightHeader =
-                        "<meta http-equiv='Content-Security-Policy' content=\"" + csp + "\">\n" +
-                        "<!-- Highlight.js per syntax highlighting -->\n" +
-                        "<link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/" + highlightTheme + ".min.css'>\n" +
-                        "<script nonce='" + scriptNonce + "' src='https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js'></script>";
+                        "<link rel='stylesheet' href='" + HighlightAssetUrl + highlightTheme + ".min.css'>\n" +
+                        "<script defer nonce='" + scriptNonce + "' src='" + HighlightAssetUrl + "highlight.min.js'></script>";
 
                     highlightScript = @"
 <script nonce='" + scriptNonce + @"'>
-// Applica syntax highlighting a tutti i blocchi di codice
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('pre code').forEach(function(block) {
-        hljs.highlightElement(block);
-    });
-});
-// Fallback se DOMContentLoaded è già passato
-if (document.readyState !== 'loading') {
-    document.querySelectorAll('pre code').forEach(function(block) {
-        hljs.highlightElement(block);
-    });
-}
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.hljs) {
+        document.querySelectorAll('pre code:not([class~=""language-mermaid"" i])').forEach(function (block) {
+            hljs.highlightElement(block);
+        });
+    }
+}, { once: true });
 </script>";
                 }
-                else
-                {
-                    var csp = "default-src 'none'; " +
-                              "img-src data: http: https: file:; " +
-                              "style-src 'unsafe-inline'; " +
-                              "script-src 'none'; " +
-                              "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
-                    highlightHeader = "<meta http-equiv='Content-Security-Policy' content=\"" + csp + "\">";
-                }
+
+                string previewScript =
+                    "<script nonce='" + scriptNonce + "' data-library='" + MermaidScriptUrl +
+                    "' data-theme='" + (isDarkTheme ? "dark" : "default") +
+                    "' data-label='" + WebUtility.HtmlEncode(Localizer.Get("MermaidDiagramLabel")) +
+                    "' data-error='" + WebUtility.HtmlEncode(Localizer.Get("MermaidRenderError")) +
+                    "'>\n" + _previewScript.Value + "\n</script>";
 
                 string full = @"<!doctype html>
 <html>
 <head>
 <meta charset='utf-8'>
+<meta http-equiv='Content-Security-Policy' content=""" + csp + @""">
 <title>" + safeTitle + @"</title>
+" + previewScript + @"
 " + highlightHeader + @"
 <style>
 body {
@@ -1113,6 +1377,22 @@ img {
     max-width: 100%;
     height: auto;
 }
+.mermaid-diagram {
+    margin: 1em 0;
+    padding: .5em;
+    text-align: center;
+    break-inside: avoid;
+}
+.mermaid-dark {
+    background: #0d1117;
+    print-color-adjust: exact;
+}
+.mermaid-print {
+    display: none;
+}
+.mermaid-error {
+    font-weight: 600;
+}
 hr {
     border: none;
     height: 1px;
@@ -1148,6 +1428,15 @@ hr {
         margin: 0 !important;
         padding: 0 !important;
         width: auto !important;
+    }
+    .mermaid-dark:has(> .mermaid-print) {
+        background: transparent;
+    }
+    .mermaid-dark:has(> .mermaid-print) > img:first-child {
+        display: none;
+    }
+    .mermaid-print {
+        display: inline-block;
     }
     h1, h2, h3, h4, h5, h6,
     p, li, td, th {
@@ -1185,7 +1474,12 @@ hr {
 </body>
 </html>";
 
+                _previewPages.Add(scriptNonce, previewResources);
+                _pendingPreviewNonce = scriptNonce;
+                _pendingPreviewFragment = fragment;
                 Viewer.CoreWebView2.NavigateToString(full);
+                EmptyState.Visibility = Visibility.Collapsed;
+                Viewer.Visibility = Visibility.Visible;
                 UpdateButtonStates();
 
                 // Aggiungi ai file recenti
@@ -1193,6 +1487,8 @@ hr {
             }
             catch (Exception ex)
             {
+                _pendingPreviewNonce = null;
+                _pendingPreviewFragment = null;
                 ShowStatus(string.Format(Properties.Resources.LoadingFileError, ex.Message), true);
             }
             finally
@@ -1200,6 +1496,13 @@ hr {
                 ShowLoading(false);
                 _loadFileSemaphore.Release();
             }
+        }
+
+        private void SetCurrentFile(string path)
+        {
+            currentPath = path;
+            FilePathBox.Text = path;
+            SetupFileWatcher(path);
         }
 
         /// <summary>

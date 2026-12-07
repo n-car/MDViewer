@@ -57,7 +57,14 @@ jobs:
           "Microsoft.Web.WebView2.Core.dll",
           "Microsoft.Web.WebView2.Wpf.dll",
           "System.Memory.dll",
-          "it-IT\MDViewer.resources.dll"
+          "it-IT\MDViewer.resources.dll",
+          "Mermaid\mermaid.min.js",
+          "Mermaid\LICENSE",
+          "Mermaid\THIRD_PARTY_NOTICES",
+          "HighlightJs\highlight.min.js",
+          "HighlightJs\github.min.css",
+          "HighlightJs\github-dark.min.css",
+          "HighlightJs\LICENSE"
         )
 
         foreach ($file in $requiredPortableFiles) {
@@ -137,7 +144,8 @@ jobs:
           "- Windows 10+"
           "- .NET Framework 4.8"
           "- WebView2 Runtime"
-          "- Internet connection only for GitHub API rendering"
+          "- Mermaid and syntax highlighting work offline"
+          "- Internet connection for optional GitHub API rendering"
           ""
           "### Privacy Notice"
           "- Local Markdig rendering keeps Markdown content on your machine"

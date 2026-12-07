@@ -25,6 +25,7 @@ namespace it.carpanese.utilities.MDViewer
         public ProviderSelectionWindow(MarkdownProvider currentProvider)
         {
             InitializeComponent();
+            WindowChromeTheme.Attach(this);
 
             _providerOptions = Enum.GetValues(typeof(MarkdownProvider))
                 .Cast<MarkdownProvider>()
@@ -73,12 +74,6 @@ namespace it.carpanese.utilities.MDViewer
             }
 
             DialogResult = true;
-            Close();
-        }
-
-        private void BtnCancel_Click(object sender, RoutedEventArgs e)
-        {
-            DialogResult = false;
             Close();
         }
     }
